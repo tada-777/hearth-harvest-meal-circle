@@ -1,0 +1,12 @@
+{
+  "name": "Family Kitchen",
+  "short_name": "Kitchen",
+  "description": "Groceries, dinner votes, pantry and recipes for Tada, Kera, Levon and Rae.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf5ec",
+  "theme_color": "#c8693f",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

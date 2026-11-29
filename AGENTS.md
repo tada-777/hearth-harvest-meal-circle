@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Family Kitchen decisions
+- Data lives in the user's external Supabase project; tables are family-shared with open RLS (no sign-in), identity is the localStorage member picker. Why: user wanted a no-login family app.
+- Lists read via client Supabase + Realtime (src/lib/live.ts) that invalidates React Query. Why: live updates across phones.
+- AI (meal ideas, recipe PDF, receipt parsing) runs in TanStack server functions in src/lib/ai.functions.ts via the Lovable AI Gateway, not Supabase Edge Functions. Why: edge functions aren't supported on this stack and the user declined adding a Gemini key.
+- Grocery aisles always render in the fixed Hy-Vee route order defined in AISLES (src/lib/family.tsx).
+- Storage buckets are named "Recipes" and "Receipts" (capitalised) in Supabase.
