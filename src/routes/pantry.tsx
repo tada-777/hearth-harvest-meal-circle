@@ -45,7 +45,7 @@ function Pantry() {
     e.preventDefault();
     if (!name.trim()) return;
     const { error } = await supabase.from("pantry").insert({ item_name: name.trim(), quantity: qty || null, category: cat, expiration_date: exp || null });
-    if (error) return toast.error("Couldn't add that item");
+    if (error) { toast.error("Couldn't add that item"); return; }
     setName(""); setQty(""); setExp("");
   };
 

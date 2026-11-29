@@ -38,7 +38,7 @@ function Groceries() {
     const { error } = await supabase.from("groceries").insert({
       item_name: name.trim(), quantity: qty || "1", aisle_category: aisle, notes: notes || null, requested_by: member,
     });
-    if (error) return toast.error("Couldn't add that item");
+    if (error) { toast.error("Couldn't add that item"); return; }
     setName(""); setQty("1"); setNotes("");
   };
   const toggle = (id: string, v: boolean) => supabase.from("groceries").update({ is_purchased: v }).eq("id", id).then();

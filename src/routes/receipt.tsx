@@ -72,7 +72,7 @@ function Receipt() {
       pantryErr = (await supabase.from("pantry").insert(staples.map((l) => ({ item_name: l.item_name, category: storage(l.aisle_category) })))).error;
     }
     setBusy(null);
-    if (error || pantryErr) return toast.error("Couldn't save everything");
+    if (error || pantryErr) { toast.error("Couldn't save everything"); return; }
     toast.success(`Saved ${keep.length} items${staples.length ? `, ${staples.length} added to pantry` : ""}`);
     setLines([]); setReceiptUrl(null);
   };

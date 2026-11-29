@@ -62,7 +62,7 @@ function Dinner() {
     const { error } = await supabase.from("meal_plan").insert({
       week_start_date: week, day_of_week: day, meal_title: title, recipe_id: recipe?.id ?? null, requested_by: member, votes: [member], status: "Requested",
     });
-    if (error) return toast.error("Couldn't add that meal");
+    if (error) { toast.error("Couldn't add that meal"); return; }
     setAdding(null); setRecipeId(""); setCustom("");
   };
   const vote = (id: string, votes: string[]) => {
@@ -71,11 +71,11 @@ function Dinner() {
   };
   const cycle = (id: string, status: string | null) => {
     const i = STATUSES.indexOf((status ?? "Requested") as never);
-    supabase.from("meal_plan").update({ status: STATUSES[(i + 1) % STATUSES.length] }).eq("id", id).then();
+    supabase.from("meal_plan").update({ status: STATUSES[(i + 1) % STATUSES.length] ?? "Requested" }).eq("id", id).then();
   };
 
   const saveTemplate = async () => {
-    if (!meals.length) return toast.error("Add some meals to this week first");
+    if (!meals.length) { toast.error("Add some meals to this week first"); return; }
     const name = window.prompt("Name this template", `Week of ${pretty(week)}`);
     if (!name) return;
     const payload: TemplateMeal[] = meals.map((m) => ({ day_of_week: m.day_of_week, meal_title: m.meal_title, recipe_id: m.recipe_id }));
