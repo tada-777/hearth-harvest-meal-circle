@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Family Kitchen decisions
-- Data lives in the user's external Supabase project; tables are family-shared with open RLS (no sign-in), identity is the localStorage member picker. Why: user wanted a no-login family app.
+- Data lives in the user's external Supabase project. Access is one shared family Supabase Auth account (FAMILY_EMAIL in FamilyGate.tsx) unlocked by the family password; RLS allows only authenticated. The member picker is just a label. Why: user chose one family password over per-person logins.
 - Lists read via client Supabase + Realtime (src/lib/live.ts) that invalidates React Query. Why: live updates across phones.
 - AI (meal ideas, recipe PDF, receipt parsing) runs in TanStack server functions in src/lib/ai.functions.ts via the Lovable AI Gateway, not Supabase Edge Functions. Why: edge functions aren't supported on this stack and the user declined adding a Gemini key.
 - Grocery aisles always render in the fixed Hy-Vee route order defined in AISLES (src/lib/family.tsx).

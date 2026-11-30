@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { FamilyProvider } from "../lib/family";
 import { AppShell } from "../components/family/AppShell";
+import { FamilyGate } from "../components/family/FamilyGate";
 import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
@@ -136,9 +137,11 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <FamilyProvider>
-        <AppShell>
-          <Outlet />
-        </AppShell>
+        <FamilyGate>
+          <AppShell>
+            <Outlet />
+          </AppShell>
+        </FamilyGate>
         <Toaster position="top-center" />
       </FamilyProvider>
     </QueryClientProvider>
