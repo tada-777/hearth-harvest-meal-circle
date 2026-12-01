@@ -25,6 +25,7 @@ export type Database = {
           quantity: string | null
           requested_by: string | null
         }
+        ComputedFields: never
         Insert: {
           aisle_category?: string | null
           created_at?: string | null
@@ -59,6 +60,7 @@ export type Database = {
           votes: string[] | null
           week_start_date: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           day_of_week: string
@@ -95,19 +97,20 @@ export type Database = {
         Row: {
           created_at: string | null
           id: string
-          meals: Json
+          meals: NonNullable<Json>
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
-          meals?: Json
+          meals?: NonNullable<Json>
           template_name: string
         }
         Update: {
           created_at?: string | null
           id?: string
-          meals?: Json
+          meals?: NonNullable<Json>
           template_name?: string
         }
         Relationships: []
@@ -121,6 +124,7 @@ export type Database = {
           quantity: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           expiration_date?: string | null
@@ -150,6 +154,7 @@ export type Database = {
           receipt_url: string | null
           store_name: string | null
         }
+        ComputedFields: never
         Insert: {
           aisle_category?: string | null
           created_at?: string | null
@@ -176,7 +181,7 @@ export type Database = {
         Row: {
           created_at: string | null
           id: string
-          ingredients: Json
+          ingredients: NonNullable<Json>
           instructions: string | null
           is_favorite: boolean | null
           nutrition_tags: Json | null
@@ -186,10 +191,11 @@ export type Database = {
           source: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
-          ingredients?: Json
+          ingredients?: NonNullable<Json>
           instructions?: string | null
           is_favorite?: boolean | null
           nutrition_tags?: Json | null
@@ -202,7 +208,7 @@ export type Database = {
         Update: {
           created_at?: string | null
           id?: string
-          ingredients?: Json
+          ingredients?: NonNullable<Json>
           instructions?: string | null
           is_favorite?: boolean | null
           nutrition_tags?: Json | null
