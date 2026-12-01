@@ -103,7 +103,6 @@ function RecipeCard({ r, onAddGroceries }: { r: Row<"recipes">; onAddGroceries: 
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Recursively list all PDFs inside the bucket, including inside subfolders
 async function listAllBucketPdfs(bucket: string): Promise<string[]> {
   const results: string[] = [];
   const queue: string[] = [""];
@@ -317,3 +316,122 @@ function Recipes() {
 
   return (
     <>
+      <PageTitle title="Recipes" sub={`${data.length} in our library`} />
+      <input ref={fileRef} type="file" accept="application/pdf" multiple hidden onChange={(e) => upload(e.target.files)} />
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <Btn className="w-full" onClick={syncBucket} disabled={!!progress}>
+          <RefreshCw className={cn("size-4", progress && "animate-spin")} />Sync Storage
+        </Btn>
+        <Btn variant="soft" className="w-full" onClick={() => fileRef.current?.click()} disabled={!!progress}>
+          <FileUp className="size-4" />Upload PDFs
+        </Btn>
+        <Btn variant="soft" className="w-full" onClick={() => setShowAddForm(!showAddForm)}>
+          {showAddForm ? <X className="size-4" /> : <Plus className="size-4" />}
+          {showAddForm ? "Close Form" : "Add Recipe"}
+        </Btn>
+      </div>
+
+      {progress && (
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm">
+          <span className="truncate font-medium text-primary">{progress}</span>
+          <Btn variant="soft" className="h-8 px-3 text-xs" onClick={() => { stopRef.current = true; }}>
+            <Square className="size-3.5 fill-current" />Stop
+          </Btn>
+        </div>
+      )}
+
+      {showAddForm && (
+        <Card className="mt-3">
+          <form onSubmit={saveManualRecipe} className="grid gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
+              <Field placeholder="Recipe title…" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} aria-label="Recipe title" />
+              <Field type="number" placeholder="Mins" value={newMins} onChange={(e) => setNewMins(e.target.value)} aria-label="Prep time minutes" />
+            </div>
+            <textarea
+              rows={3}
+              placeholder="Ingredients (one per line)…"
+              value={newIngredients}
+              onChange={(e) => setNewIngredients(e.target.value)}
+              className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
+            />
+            <textarea
+              rows={3}
+              placeholder="Instructions…"
+              value={newSteps}
+              onChange={(e) => setNewSteps(e.target.value)}
+              className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
+            />
+            <Btn type="submit"><Plus className="size-4" />Save Recipe</Btn>
+          </form>
+        </Card>
+      )}
+
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Field
+            className="pl-10"
+            placeholder="Search title or ingredient…"
+            value={q}
+            aria-label="Search recipes"
+            onChange={(e) => {
+              setVisibleCount(25);
+              navigate({ search: e.target.value ? { q: e.target.value } : {}, replace: true });
+            }}
+          />
+        </div>
+        <Btn variant={favOnly ? "primary" : "soft"} onClick={() => { setFavOnly(!favOnly); setVisibleCount(25); }} aria-pressed={favOnly} aria-label="Favorites only">
+          <Heart className="size-5" />
+        </Btn>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => { setQuickOnly(!quickOnly); setVisibleCount(25); }}
+          className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", quickOnly ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}
+        >
+          ⚡ Under 30m
+        </button>
+        <Pick
+          value={containerFilter}
+          onChange={(e) => { setContainerFilter(e.target.value); setVisibleCount(25); }}
+          aria-label="Filter by BODi container"
+          className="h-7 rounded-full px-2.5 py-0 text-xs"
+        >
+          <option value="">All Containers</option>
+          {CONTAINER_COLORS.map((c) => (
+            <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)} container</option>
+          ))}
+        </Pick>
+        <Pick
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as "title" | "rating" | "newest")}
+          aria-label="Sort recipes"
+          className="h-7 rounded-full px-2.5 py-0 text-xs"
+        >
+          <option value="title">Sort: A–Z</option>
+          <option value="rating">Sort: Top Rated</option>
+          <option value="newest">Sort: Newest</option>
+        </Pick>
+      </div>
+
+      {isLoading && <p className="mt-6 text-center text-muted-foreground">Loading…</p>}
+      {!isLoading && filtered.length === 0 && <p className="mt-8 text-center text-muted-foreground">No recipes match those filters.</p>}
+
+      <div className="mt-4 space-y-3">
+        {shown.map((r) => (
+          <RecipeCard key={r.id} r={r} onAddGroceries={pushRecipeToGroceries} />
+        ))}
+      </div>
+
+      {filtered.length > shown.length && (
+        <Btn variant="soft" className="mt-4 w-full" onClick={() => setVisibleCount((c) => c + 25)}>
+          Load 25 more ({filtered.length - shown.length} remaining)
+        </Btn>
+      )}
+    </>
+  );
+}
+// END_RECIPES_FILE
