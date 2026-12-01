@@ -18,7 +18,7 @@ export async function askJson(prompt: string, fileUrl?: string, mime?: string): 
   const parts: ({ text: string } | { inline_data: { mime_type: string; data: string } })[] = [{ text: prompt }];
   if (fileUrl) {
     const f = await fileToDataUrl(fileUrl, mime);
-    parts.push({ inline_data: { mime_type: f.type, data: f.dataUrl.split(",")[1] } });
+    parts.push({ inline_data: { mime_type: f.type, data: f.dataUrl.split(",")[1] ?? "" } });
   }
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
     method: "POST",
