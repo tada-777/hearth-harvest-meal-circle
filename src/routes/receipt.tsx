@@ -39,9 +39,9 @@ function Receipt() {
     try {
       setBusy("Uploading receipt…");
       const path = `${Date.now()}-${f.name.replace(/[^\w.-]+/g, "_")}`;
-      const up = await supabase.storage.from("Receipts").upload(path, f, { contentType: f.type });
+      const up = await supabase.storage.from("receipts").upload(path, f, { contentType: f.type });
       if (up.error) throw up.error;
-      const url = supabase.storage.from("Receipts").getPublicUrl(path).data.publicUrl;
+      const url = supabase.storage.from("receipts").getPublicUrl(path).data.publicUrl;
       setReceiptUrl(url);
       setBusy("Reading line items…");
       const r = await parse({ data: { fileUrl: url, mime: f.type || "image/jpeg" } });
@@ -73,52 +73,4 @@ function Receipt() {
     }
     setBusy(null);
     if (error || pantryErr) { toast.error("Couldn't save everything"); return; }
-    toast.success(`Saved ${keep.length} items${staples.length ? `, ${staples.length} added to pantry` : ""}`);
-    setLines([]); setReceiptUrl(null);
-  };
-
-  const total = lines.filter((l) => l.keep).reduce((s, l) => s + (l.price ?? 0), 0);
-
-  return (
-    <>
-      <PageTitle title="Scan Receipt" sub="Hy-Vee photo or PDF" />
-      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => handle(e.target.files?.[0])} />
-      <input ref={file} type="file" accept="image/*,application/pdf" hidden onChange={(e) => handle(e.target.files?.[0])} />
-      <div className="grid grid-cols-2 gap-2">
-        <Btn className="h-24 flex-col" onClick={() => cam.current?.click()} disabled={!!busy}><Camera className="size-7" />Snap photo</Btn>
-        <Btn variant="soft" className="h-24 flex-col" onClick={() => file.current?.click()} disabled={!!busy}><Upload className="size-7" />Upload file</Btn>
-      </div>
-      {busy && <p className="mt-4 text-center font-medium text-primary">{busy}</p>}
-
-      {lines.length > 0 && (
-        <>
-          <Card className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-            <label className="text-sm font-medium">Purchase date<Field type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-            <p className="text-right text-2xl font-semibold">${total.toFixed(2)}</p>
-          </Card>
-          <ul className="mt-3 space-y-2">
-            {lines.map((l, i) => (
-              <li key={i} className={`rounded-2xl border border-border bg-card p-3 ${l.keep ? "" : "opacity-50"}`}>
-                <div className="grid grid-cols-[minmax(0,1fr)_6rem_auto] gap-2">
-                  <Field value={l.item_name} onChange={(e) => edit(i, { item_name: e.target.value })} aria-label="Item name" />
-                  <Field inputMode="decimal" value={l.price ?? ""} aria-label="Price"
-                    onChange={(e) => edit(i, { price: e.target.value === "" ? null : Number(e.target.value) })} />
-                  <button onClick={() => edit(i, { keep: !l.keep })} aria-label={l.keep ? "Skip item" : "Include item"} className="grid size-12 place-items-center rounded-xl text-muted-foreground hover:bg-muted"><Trash2 className="size-5" /></button>
-                </div>
-                <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                  <Pick value={l.aisle_category} onChange={(e) => edit(i, { aisle_category: e.target.value })} aria-label="Aisle">
-                    {AISLES.map((a) => <option key={a}>{a}</option>)}
-                  </Pick>
-                  <label className="flex items-center gap-2 text-sm font-medium">
-                    <input type="checkbox" className="size-5 accent-primary" checked={l.toPantry} onChange={(e) => edit(i, { toPantry: e.target.checked })} />Add to pantry
-                  </label>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <Btn className="mt-4 w-full" onClick={save} disabled={!!busy}><Save className="size-5" />Save {lines.filter((l) => l.keep).length} items</Btn>
-        </>
-      )}
-    </>
-  );
-}
+    toast.success(`Saved ${keep.length} items${staples.length
