@@ -165,9 +165,9 @@ function Recipes() {
       setProgress(`Uploading ${i + 1}/${list.length}: ${f.name}`);
       try {
         const path = `${Date.now()}-${f.name.replace(/[^\w.-]+/g, "_")}`;
-        const up = await supabase.storage.from("recipes").upload(path, f, { contentType: "application/pdf" });
+        const up = await supabase.storage.from("Recipes").upload(path, f, { contentType: "application/pdf" });
         if (up.error) throw up.error;
-        const url = supabase.storage.from("recipes").getPublicUrl(path).data.publicUrl;
+        const url = supabase.storage.from("Recipes").getPublicUrl(path).data.publicUrl;
         await parse({ data: { pdfUrl: url } });
         ok++;
       } catch {
@@ -182,19 +182,19 @@ function Recipes() {
 
   const syncBucket = async () => {
     stopRef.current = false;
-    setProgress("Scanning recipes bucket & subfolders…");
+    setProgress("Scanning Recipes bucket & subfolders…");
     try {
-      const allPaths = await listAllBucketPdfs("recipes");
+      const allPaths = await listAllBucketPdfs("Recipes");
 
       if (allPaths.length === 0) {
-        toast.info("Found 0 PDFs in this project's 'recipes' bucket.");
+        toast.info("Found 0 PDFs in this project's 'Recipes' bucket.");
         setProgress(null);
         return;
       }
 
       const importedUrls = new Set(data.map((r) => r.pdf_url).filter(Boolean));
       const pending = allPaths.filter((p) => {
-        const url = supabase.storage.from("recipes").getPublicUrl(p).data.publicUrl;
+        const url = supabase.storage.from("Recipes").getPublicUrl(p).data.publicUrl;
         return !importedUrls.has(url);
       });
 
@@ -210,7 +210,7 @@ function Recipes() {
         if (stopRef.current) break;
         setProgress(`Syncing ${i + 1} of ${pending.length}: ${filePath.split("/").pop()}`);
         try {
-          const url = supabase.storage.from("recipes").getPublicUrl(filePath).data.publicUrl;
+          const url = supabase.storage.from("Recipes").getPublicUrl(filePath).data.publicUrl;
           await parse({ data: { pdfUrl: url } });
           ok++;
         } catch {
@@ -221,7 +221,7 @@ function Recipes() {
 
       toast.success(`Synced ${ok} recipe${ok === 1 ? "" : "s"}${failed ? ` (${failed} skipped)` : ""}`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not read recipes bucket");
+      toast.error(e instanceof Error ? e.message : "Could not read Recipes bucket");
     } finally {
       setProgress(null);
     }
