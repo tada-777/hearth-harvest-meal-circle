@@ -188,4 +188,132 @@ function Recipes() {
     try {
       const allPaths = await listAllBucketPdfs("recipes");
 
-      if (allPaths.length ===
+      if (allPaths.length === 0) {
+        toast.info("Found 0 PDFs in this project's 'recipes' bucket.");
+        setProgress(null);
+        return;
+      }
+
+      const importedUrls = new Set(data.map((r) => r.pdf_url).filter(Boolean));
+      const pending = allPaths.filter((p) => {
+        const url = supabase.storage.from("recipes").getPublicUrl(p).data.publicUrl;
+        return !importedUrls.has(url);
+      });
+
+      if (pending.length === 0) {
+        toast.success(`All ${allPaths.length} PDFs in Storage are already in your library!`);
+        setProgress(null);
+        return;
+      }
+
+      let ok = 0;
+      let failed = 0;
+      for (const [i, filePath] of pending.entries()) {
+        if (stopRef.current) break;
+        setProgress(`Syncing ${i + 1} of ${pending.length}: ${filePath.split("/").pop()}`);
+        try {
+          const url = supabase.storage.from("recipes").getPublicUrl(filePath).data.publicUrl;
+          await parse({ data: { pdfUrl: url } });
+          ok++;
+        } catch {
+          failed++;
+        }
+        if (i < pending.length - 1 && !stopRef.current) await sleep(4000);
+      }
+
+      toast.success(`Synced ${ok} recipe${ok === 1 ? "" : "s"}${failed ? ` (${failed} skipped)` : ""}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not read recipes bucket");
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  const saveManualRecipe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+    const ingList = newIngredients
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const { error } = await supabase.from("recipes").insert({
+      title: newTitle.trim(),
+      source: "Family Recipe",
+      prep_time_mins: newMins ? Number(newMins) : null,
+      ingredients: ingList,
+      instructions: newSteps.trim() || null,
+      nutrition_tags: {},
+    });
+    if (error) {
+      toast.error("Couldn't save recipe");
+      return;
+    }
+    toast.success(`Added "${newTitle.trim()}"`);
+    setNewTitle("");
+    setNewMins("");
+    setNewIngredients("");
+    setNewSteps("");
+    setShowAddForm(false);
+  };
+
+  const pushRecipeToGroceries = async (r: Row<"recipes">) => {
+    const rawIngredients = Array.isArray(r.ingredients) ? (r.ingredients as unknown[]).map(String) : [];
+    if (!rawIngredients.length) return;
+    const haveInPantry = pantry.map((p) => p.item_name.toLowerCase().trim());
+    const alreadyOnList = groceries.filter((g) => !g.is_purchased).map((g) => g.item_name.toLowerCase().trim());
+
+    const toInsert = rawIngredients
+      .map((line) => line.trim())
+      .filter((line) => {
+        if (!line) return false;
+        const lower = line.toLowerCase();
+        if (/\b(salt|black pepper|water)\b/.test(lower) && lower.length < 25) return false;
+        const inPantry = haveInPantry.some((p) => p && lower.includes(p));
+        const onList = alreadyOnList.some((g) => g && (lower.includes(g) || g.includes(lower)));
+        return !inPantry && !onList;
+      })
+      .map((line) => ({
+        item_name: line,
+        quantity: "1",
+        aisle_category: guessAisleForIngredient(line),
+        notes: `For ${r.title}`,
+        requested_by: member,
+      }));
+
+    if (!toInsert.length) {
+      toast.success("You already have all ingredients in your pantry or grocery list!");
+      return;
+    }
+    const { error } = await supabase.from("groceries").insert(toInsert);
+    if (error) toast.error("Couldn't add ingredients");
+    else toast.success(`Added ${toInsert.length} ingredient${toInsert.length === 1 ? "" : "s"} to Groceries`);
+  };
+
+  const filtered = useMemo(() => {
+    const needle = q.toLowerCase();
+    const list = data.filter((r) => {
+      if (favOnly && !r.is_favorite) return false;
+      if (quickOnly && (!r.prep_time_mins || r.prep_time_mins > 30)) return false;
+      if (containerFilter) {
+        const n = (r.nutrition_tags ?? {}) as Nutrition;
+        if (!n.containers?.[containerFilter]) return false;
+      }
+      if (needle && !r.title.toLowerCase().includes(needle) && !JSON.stringify(r.ingredients).toLowerCase().includes(needle)) {
+        return false;
+      }
+      return true;
+    });
+
+    if (sortBy === "rating") {
+      return [...list].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.title.localeCompare(b.title));
+    }
+    if (sortBy === "newest") {
+      return [...list].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
+    }
+    return list;
+  }, [data, q, favOnly, quickOnly, containerFilter, sortBy]);
+
+  const shown = filtered.slice(0, visibleCount);
+
+  return (
+    <>
