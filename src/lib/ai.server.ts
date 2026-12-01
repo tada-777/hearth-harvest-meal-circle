@@ -1,5 +1,3 @@
-import { generateChatCompletion } from "@lovable.dev/ai-gateway";
-
 export const AISLES = ["Produce", "Deli", "Bakery", "Pantry", "Household", "Dairy", "Meats", "Frozen"];
 
 async function fileToDataUrl(url: string, mime?: string) {
@@ -12,27 +10,24 @@ async function fileToDataUrl(url: string, mime?: string) {
   return { type, dataUrl: `data:${type};base64,${btoa(bin)}` };
 }
 
+const GEMINI_MODEL = "gemini-3.8-flash";
+
 export async function askJson(prompt: string, fileUrl?: string, mime?: string): Promise<unknown> {
-  type Part =
-    | { type: "text"; text: string }
-    | { type: "image_url"; image_url: { url: string } }
-    | { type: "file"; file: { file_data: string; filename: string } };
-  const content: Part[] = [{ type: "text", text: prompt }];
+  const key = process.env["GEMINI_API_KEY"];
+  if (!key) throw new Error("GEMINI_API_KEY is not set");
+  const parts: ({ text: string } | { inline_data: { mime_type: string; data: string } })[] = [{ text: prompt }];
   if (fileUrl) {
     const f = await fileToDataUrl(fileUrl, mime);
-    content.push(
-      f.type.startsWith("image/")
-        ? { type: "image_url", image_url: { url: f.dataUrl } }
-        : { type: "file", file: { file_data: f.dataUrl, filename: "document.pdf" } },
-    );
+    parts.push({ inline_data: { mime_type: f.type, data: f.dataUrl.split(",")[1] } });
   }
-  const res = await generateChatCompletion({
-    model: "google/gemini-3.8-flash",
-    messages: [{ role: "user", content }],
-    response_format: { type: "json_object" },
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json" } }),
   });
-  const raw = res.choices?.[0]?.message?.content;
-  const text = typeof raw === "string" ? raw : "";
+  if (!res.ok) throw new Error(`Gemini error ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+  const text = (json.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
   return JSON.parse(text.replace(/^```json\s*|```\s*$/g, "").trim());
 }
 
