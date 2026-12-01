@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, ThumbsUp, Plus, Save, FolderOpen, Trash2, X } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
+import { planWeek } from "@/lib/ai.functions";
+import { ChevronLeft, ChevronRight, ThumbsUp, Plus, Save, FolderOpen, Trash2, X, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { DAYS, toISODate, useMember, weekStart } from "@/lib/family";
@@ -51,6 +54,15 @@ function Dinner() {
   const [custom, setCustom] = useState("");
   const [showTemplates, setShowTemplates] = useState(false);
 
+  const planner = useMutation({
+    mutationFn: useServerFn(planWeek),
+    onSuccess: (res) => {
+      const r = res as { meals: number; groceries: number };
+      if (!r.meals) toast("Every day this week already has a dinner");
+      else toast.success(`Planned ${r.meals} dinners and added ${r.groceries} items to the grocery list`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
   const meals = plan.filter((p) => p.week_start_date === week);
   const today = new Date();
   const todayName = week === weekStart(today) ? DAYS[today.getDay()] : null;
@@ -98,6 +110,10 @@ function Dinner() {
         <p className="text-center font-semibold">{pretty(week)} – {pretty(shift(week, 6))}</p>
         <Btn variant="ghost" onClick={() => setWeek(shift(week, 7))} aria-label="Next week"><ChevronRight className="size-5" /></Btn>
       </div>
+      <Btn className="mt-2 w-full" onClick={() => planner.mutate({ data: { week, member } })} disabled={planner.isPending}>
+        <Sparkles className="size-5" />{planner.isPending ? "Planning the week…" : "Plan This Week"}
+      </Btn>
+      <p className="mt-1 text-center text-xs text-muted-foreground">Fills open days and adds missing ingredients to Groceries</p>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <Btn variant="soft" onClick={saveTemplate}><Save className="size-4" />Save Week as Template</Btn>
         <Btn variant="soft" onClick={() => setShowTemplates(!showTemplates)}><FolderOpen className="size-4" />Load Template</Btn>

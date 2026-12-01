@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { AISLES, askJson, publicDb } from "./ai.server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { AISLES, askJson } from "./ai.server";
 
 export type ChefResult = {
   from_library: { recipe_id: string; title: string; why: string; missing: string[] }[];
@@ -14,9 +15,11 @@ function fail(e: unknown): never {
   throw new Error("The AI helper couldn't finish that. Please try again.");
 }
 
-export const aiChef = createServerFn({ method: "POST" }).handler(async (): Promise<ChefResult> => {
+export const aiChef = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<ChefResult> => {
   try {
-    const db = await publicDb();
+    const db = context.supabase;
     const [pantry, history, recipes] = await Promise.all([
       db.from("pantry").select("item_name, quantity, category, expiration_date"),
       db.from("purchase_history").select("item_name, purchased_date").order("purchased_date", { ascending: false }).limit(150),
@@ -36,6 +39,7 @@ Return only JSON: {"from_library": [{"recipe_id": string (an id from the library
 });
 
 export const parseReceipt = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ fileUrl: z.string().url(), mime: z.string() }).parse(d))
   .handler(async ({ data }): Promise<{ purchased_date: string | null; items: ReceiptItem[] }> => {
     try {
@@ -59,8 +63,9 @@ Skip subtotals, tax, discounts, coupons, payment and fuel-saver lines.`,
   });
 
 export const parseRecipe = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ pdfUrl: z.string().url() }).parse(d))
-  .handler(async ({ data }): Promise<{ id: string; title: string }> => {
+  .handler(async ({ data, context }): Promise<{ id: string; title: string }> => {
     let r: {
       title?: string;
       prep_time_mins?: number | null;
@@ -80,7 +85,7 @@ export const parseRecipe = createServerFn({ method: "POST" })
     } catch (e) {
       fail(e);
     }
-    const db = await publicDb();
+    const db = context.supabase;
     const { data: row, error } = await db
       .from("recipes")
       .insert({
@@ -96,4 +101,50 @@ export const parseRecipe = createServerFn({ method: "POST" })
       .single();
     if (error) fail(error);
     return row;
+  });
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+export const planWeek = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), member: z.string().max(40) }).parse(d))
+  .handler(async ({ data, context }): Promise<{ meals: number; groceries: number; skippedDays: number }> => {
+    const db = context.supabase;
+    const [pantry, recipes, existing, groceries] = await Promise.all([
+      db.from("pantry").select("item_name, quantity, category, expiration_date"),
+      db.from("recipes").select("id, title, ingredients, prep_time_mins").limit(300),
+      db.from("meal_plan").select("day_of_week").eq("week_start_date", data.week),
+      db.from("groceries").select("item_name").eq("is_purchased", false),
+    ]);
+    const taken = new Set((existing.data ?? []).map((m) => m.day_of_week));
+    const open = DAYS.filter((d) => !taken.has(d));
+    if (!open.length) return { meals: 0, groceries: 0, skippedDays: 7 };
+    let r: { meals?: { day: string; title: string; recipe_id?: string | null }[]; groceries?: { item_name: string; quantity?: string; aisle_category?: string }[] };
+    try {
+      r = (await askJson(`You plan weekly family dinners for a family of four.
+Plan exactly one dinner for each of these days: ${JSON.stringify(open)}.
+Prefer recipes from our library (use its id), with variety across the week; you may add a few simple new meals if the library is small.
+Recipe library: ${JSON.stringify(recipes.data ?? [])}
+What we already have at home: ${JSON.stringify(pantry.data ?? [])}
+Already on our grocery list: ${JSON.stringify((groceries.data ?? []).map((g) => g.item_name))}
+Then list every ingredient needed for these dinners that we do NOT have at home and is NOT already on the grocery list, combined across meals, with a total quantity. Ignore basics like salt, pepper, water and cooking oil if we likely have them.
+Return only JSON: {"meals": [{"day": one of the days above, "title": string, "recipe_id": library id or null}], "groceries": [{"item_name": string, "quantity": string, "aisle_category": one of ${JSON.stringify(AISLES)}}]}`)) as typeof r;
+    } catch (e) {
+      fail(e);
+    }
+    const ids = new Set((recipes.data ?? []).map((x) => x.id));
+    const meals = (r.meals ?? []).filter((m) => open.includes(m.day) && m.title).map((m) => ({
+      week_start_date: data.week, day_of_week: m.day, meal_title: String(m.title).trim(),
+      recipe_id: m.recipe_id && ids.has(m.recipe_id) ? m.recipe_id : null,
+      requested_by: "Meal planner", votes: [] as string[], status: "Requested",
+    }));
+    const have = new Set((groceries.data ?? []).map((g) => g.item_name.toLowerCase().trim()));
+    const items = (r.groceries ?? []).filter((g) => g.item_name && !have.has(g.item_name.toLowerCase().trim())).map((g) => ({
+      item_name: String(g.item_name).trim(), quantity: g.quantity ? String(g.quantity) : "1",
+      aisle_category: AISLES.includes(g.aisle_category ?? "") ? g.aisle_category! : "Pantry",
+      notes: "For this week's meals", requested_by: data.member,
+    }));
+    if (meals.length) { const { error } = await db.from("meal_plan").insert(meals); if (error) fail(error); }
+    if (items.length) { const { error } = await db.from("groceries").insert(items); if (error) fail(error); }
+    return { meals: meals.length, groceries: items.length, skippedDays: 7 - open.length };
   });

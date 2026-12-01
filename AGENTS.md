@@ -35,3 +35,4 @@ use the editor.
 - AI (meal ideas, recipe PDF, receipt parsing) runs in TanStack server functions in src/lib/ai.functions.ts calling Google's Gemini API directly with the GEMINI_API_KEY project secret, not the Lovable AI Gateway or Supabase Edge Functions. Why: user wants AI billed to their own Gemini key; edge functions aren't supported on this stack.
 - Grocery aisles always render in the fixed Hy-Vee route order defined in AISLES (src/lib/family.tsx).
 - Storage buckets are named "Recipes" and "Receipts" (capitalised) in Supabase.
+- Gemini calls (src/lib/ai.server.ts) retry 503/429 after 2s then 4s, then fall back to a lite model on 503. Why: user asked for resilience to Gemini high-demand errors.
