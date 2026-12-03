@@ -71,6 +71,7 @@ function Dinner() {
   const [showTemplates, setShowTemplates] = useState(false);
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [templateName, setTemplateName] = useState("");
+  const [wishes, setWishes] = useState("");
 
   const planner = useMutation({
     mutationFn: useServerFn(planWeek),
@@ -228,7 +229,23 @@ function Dinner() {
         <Btn variant="ghost" onClick={() => setWeek(shift(week, 7))} aria-label="Next week"><ChevronRight className="size-5" /></Btn>
       </div>
 
-      <Btn className="mt-2 w-full" onClick={() => planner.mutate({ data: { week, member } })} disabled={planner.isPending}>
+      <textarea
+        value={wishes}
+        onChange={(e) => setWishes(e.target.value)}
+        maxLength={600}
+        rows={2}
+        aria-label="Wishes for this week"
+        placeholder="Any wishes? e.g. cook on a budget, kid friendly, reuse ingredients"
+        className="mt-2 w-full rounded-xl border border-border bg-card p-3 text-base"
+      />
+      <div className="mt-2 flex flex-wrap gap-2">
+        {["Cook on a budget", "Use what's on sale", "Kid friendly", "Reuse ingredients across meals", "Quick weeknights"].map((c) => (
+          <button key={c} type="button" onClick={() => setWishes((w) => (w.includes(c) ? w : w ? `${w}, ${c}` : c))} className="min-h-11 rounded-full border border-border bg-secondary px-3 text-sm">
+            + {c}
+          </button>
+        ))}
+      </div>
+      <Btn className="mt-2 w-full" onClick={() => planner.mutate({ data: { week, member, wishes } })} disabled={planner.isPending}>
         <Sparkles className="size-5" />{planner.isPending ? "Planning the week…" : "Plan This Week"}
       </Btn>
       <p className="mt-1 text-center text-xs text-muted-foreground">Fills open days from your library & pantry, and adds missing groceries</p>

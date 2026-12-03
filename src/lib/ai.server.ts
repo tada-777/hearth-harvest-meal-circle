@@ -10,8 +10,8 @@ async function fileToDataUrl(url: string, mime?: string) {
   return { type, dataUrl: `data:${type};base64,${btoa(bin)}` };
 }
 
-const GEMINI_MODEL = "gemini-2.5-flash";
-const FALLBACK_MODEL = "gemini-2.5-flash-lite";
+const GEMINI_MODEL = "gemini-3.8-flash";
+const FALLBACK_MODEL = "gemini-3.5-flash-lite";
 
 export async function askJson(prompt: string, fileUrl?: string, mime?: string): Promise<unknown> {
   const key = process.env["GEMINI_API_KEY"];
@@ -30,14 +30,14 @@ export async function askJson(prompt: string, fileUrl?: string, mime?: string): 
   const tryModel = async (model: string) => {
     let r = await call(model);
     for (const wait of [2000, 4000]) {
-      if (r.status !== 503) break;
+      if (r.status !== 503 && r.status !== 429) break;
       await new Promise((ok) => setTimeout(ok, wait));
       r = await call(model);
     }
     return r;
   };
   let res = await tryModel(GEMINI_MODEL);
-  if (res.status === 503 || res.status === 429) {
+  if (!res.ok && [404, 429, 503].includes(res.status)) {
     console.warn(`${GEMINI_MODEL} returned ${res.status}, falling back to ${FALLBACK_MODEL}`);
     res = await tryModel(FALLBACK_MODEL);
   }

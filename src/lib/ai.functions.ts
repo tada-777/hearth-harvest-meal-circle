@@ -107,7 +107,7 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 
 export const planWeek = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), member: z.string().max(40) }).parse(d))
+  .inputValidator((d) => z.object({ week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), member: z.string().max(40), wishes: z.string().max(600).optional() }).parse(d))
   .handler(async ({ data, context }): Promise<{ meals: number; groceries: number; skippedDays: number }> => {
     const db = context.supabase;
     const [pantry, recipes, existing, groceries] = await Promise.all([
@@ -124,7 +124,7 @@ export const planWeek = createServerFn({ method: "POST" })
       r = (await askJson(`You plan weekly family dinners for a family of four.
 Plan exactly one dinner for each of these days: ${JSON.stringify(open)}.
 Prefer recipes from our library (use its id), with variety across the week; you may add a few simple new meals if the library is small.
-Recipe library: ${JSON.stringify(recipes.data ?? [])}
+${data.wishes?.trim() ? `Family wishes for this week (follow these closely): ${data.wishes.trim()}\n` : ""}Recipe library: ${JSON.stringify(recipes.data ?? [])}
 What we already have at home: ${JSON.stringify(pantry.data ?? [])}
 Already on our grocery list: ${JSON.stringify((groceries.data ?? []).map((g) => g.item_name))}
 Then list every ingredient needed for these dinners that we do NOT have at home and is NOT already on the grocery list, combined across meals, with a total quantity. Ignore basics like salt, pepper, water and cooking oil if we likely have them.
