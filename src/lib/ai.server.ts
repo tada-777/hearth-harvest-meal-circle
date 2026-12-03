@@ -1,7 +1,20 @@
 export const AISLES = ["Produce", "Deli", "Bakery", "Pantry", "Household", "Dairy", "Meats", "Frozen"];
 
+// Only files in this app's own Supabase storage buckets may be fetched server-side.
+const ALLOWED_BUCKETS = ["Recipes", "Receipts"];
+export function isAllowedFileUrl(url: string): boolean {
+  const base = process.env["SUPABASE_URL"];
+  if (!base) return false;
+  let u: URL, b: URL;
+  try { u = new URL(url); b = new URL(base); } catch { return false; }
+  if (u.protocol !== "https:" || u.origin !== b.origin || u.username || u.password) return false;
+  const m = u.pathname.match(/^\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/[^]+$/);
+  return !!m && ALLOWED_BUCKETS.some((x) => x.toLowerCase() === decodeURIComponent(m[1]!).toLowerCase()) && !u.pathname.includes("..");
+}
+
 async function fileToDataUrl(url: string, mime?: string) {
-  const res = await fetch(url);
+  if (!isAllowedFileUrl(url)) throw new Error("File URL is not in an allowed storage bucket");
+  const res = await fetch(url, { redirect: "error" });
   if (!res.ok) throw new Error(`Could not download file (${res.status})`);
   const type = mime || res.headers.get("content-type") || "application/pdf";
   const buf = new Uint8Array(await res.arrayBuffer());
