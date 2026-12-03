@@ -63,7 +63,7 @@ function Groceries() {
     for (const h of history) {
       const key = h.item_name.trim().toLowerCase();
       if (!key) continue;
-      const validAisle = AISLES.includes(h.aisle_category as never) ? h.aisle_category : "Pantry";
+      const validAisle = AISLES.includes(h.aisle_category as never) ? (h.aisle_category as string) : "Pantry";
       if (!map.has(key)) map.set(key, validAisle);
       const prev = counts.get(key);
       if (prev) prev.count += 1;
