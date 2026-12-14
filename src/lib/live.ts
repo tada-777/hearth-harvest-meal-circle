@@ -7,7 +7,7 @@ type Tables = Database["public"]["Tables"];
 export type TableName = keyof Tables;
 export type Row<T extends TableName> = Tables[T]["Row"];
 
-/** Reads a whole family table and keeps it live via Supabase Realtime. */
+/** Reads a whole family table and keeps it live via local storage events. */
 export function useLiveTable<T extends TableName>(table: T, orderBy = "created_at", ascending = true) {
   const qc = useQueryClient();
   useEffect(() => {
@@ -24,7 +24,7 @@ export function useLiveTable<T extends TableName>(table: T, orderBy = "created_a
   return useQuery({
     queryKey: [table],
     queryFn: async () => {
-      const { data, error } = await supabase.from(table).select("*").order(orderBy, { ascending }).limit(1000);
+      const { data, error } = await supabase.from(table).select("*").order(orderBy, { ascending }).limit(10000);
       if (error) throw error;
       return data as unknown as Row<T>[];
     },
