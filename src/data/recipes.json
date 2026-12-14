@@ -1,1 +1,88 @@
-
+[
+  {
+    "id": "fam-001",
+    "title": "Grandma's Easy Green Bean Casserole",
+    "source": "Family Recipe",
+    "prep_time_mins": 35,
+    "ingredients": [
+      "3 (10.5 oz) cans Campbell's Cream of Mushroom Soup",
+      "3 (15.5 oz) cans cut green beans, drained",
+      "1/2 cup milk",
+      "2 (6 oz) containers French's Crispy Fried Onions, divided"
+    ],
+    "instructions": "1. Heat oven to 350°F.\n2. Stir soup, milk, green beans, and 1 container of crispy fried onions in a large baking dish.\n3. Bake 25 minutes until hot and bubbling.\n4. Top with remaining fried onions and bake 5 minutes until golden brown.",
+    "nutrition_tags": { "tags": ["Side Dish", "Holiday"] },
+    "pdf_url": null,
+    "is_favorite": true,
+    "rating": 5,
+    "created_at": "2026-11-24T12:00:00Z"
+  },
+  {
+    "id": "fam-002",
+    "title": "Crispy Southern Fried Chicken",
+    "source": "Family Recipe",
+    "prep_time_mins": 45,
+    "ingredients": [
+      "3 lbs bone-in chicken pieces",
+      "2 cups buttermilk",
+      "2 cups all-purpose flour",
+      "2 tsp kosher salt",
+      "1 tsp black pepper",
+      "1 tsp paprika",
+      "1/2 tsp garlic powder",
+      "1/2 tsp onion powder",
+      "Neutral oil for frying"
+    ],
+    "instructions": "1. Soak chicken in buttermilk for at least 4 hours or overnight in the fridge.\n2. Whisk flour, salt, pepper, paprika, garlic powder, and onion powder in a shallow dish.\n3. Dredge chicken pieces thoroughly in seasoned flour.\n4. Fry in 350°F oil until golden brown and internal temp reaches 165°F (12–15 mins).\n5. Hold on a wire rack inside a 170°F Warm oven until serving.",
+    "nutrition_tags": { "tags": ["Main Dish", "Holiday"] },
+    "pdf_url": null,
+    "is_favorite": true,
+    "rating": 5,
+    "created_at": "2026-11-26T12:00:00Z"
+  },
+  {
+    "id": "fam-003",
+    "title": "Classic Oyster Dressing",
+    "source": "Family Recipe",
+    "prep_time_mins": 50,
+    "ingredients": [
+      "1 lb day-old French or sourdough bread, cubed",
+      "1 pint fresh shucked oysters with liquor",
+      "1/2 cup unsalted butter",
+      "1 large yellow onion, diced",
+      "3 stalks celery, diced",
+      "1 1/2 cups chicken or turkey broth",
+      "2 large eggs, beaten",
+      "1 tsp dried sage",
+      "1/2 tsp dried thyme",
+      "Salt and black pepper to taste"
+    ],
+    "instructions": "1. Heat oven to 350°F and butter a 9x13 baking dish.\n2. Sauté onion and celery in butter until tender.\n3. Toss bread cubes with sautéed vegetables, chopped oysters, reserved oyster liquor, broth, beaten eggs, sage, thyme, salt, and pepper.\n4. Transfer to baking dish and bake 35–40 minutes until set and golden on top.",
+    "nutrition_tags": { "tags": ["Side Dish", "Holiday"] },
+    "pdf_url": null,
+    "is_favorite": true,
+    "rating": 5,
+    "created_at": "2026-11-26T12:05:00Z"
+  },
+  {
+    "id": "fam-004",
+    "title": "Scalloped Corn Casserole",
+    "source": "Family Recipe",
+    "prep_time_mins": 45,
+    "ingredients": [
+      "2 (14.75 oz) cans cream-style corn",
+      "1 (15 oz) can whole kernel corn, drained",
+      "1 cup crushed saltine or Ritz crackers",
+      "2 large eggs, beaten",
+      "1/2 cup milk",
+      "3 tbsp melted butter",
+      "Salt and black pepper to taste"
+    ],
+    "instructions": "1. Heat oven to 350°F and grease a 2-quart casserole dish.\n2. Combine cream-style corn, whole kernel corn, beaten eggs, milk, melted butter, salt, and pepper.\n3. Fold in 3/4 cup crushed crackers and pour into dish.\n4. Top with remaining 1/4 cup crackers and bake uncovered 35–40 minutes until golden and set.",
+    "nutrition_tags": { "tags": ["Side Dish", "Holiday"] },
+    "pdf_url": null,
+    "is_favorite": true,
+    "rating": 5,
+    "created_at": "2026-11-26T12:10:00Z"
+  }
+]
